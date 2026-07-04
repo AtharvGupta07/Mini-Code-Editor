@@ -1,0 +1,254 @@
+const explorer = document.querySelector(".explorer");
+const createFile = document.querySelector(".CreateFile");
+const createFolder = document.querySelector(".CreateFolder"); 
+const mainFolder = [];
+
+createFile.addEventListener("click", createFileFunction);
+createFolder.addEventListener("click", createFolderFunction);
+
+function createFileFunction(){
+
+    let parentFolder = findSelectedParents_Child(mainFolder) || mainFolder;
+    let selectedFolder = findSelected(mainFolder) || mainFolder;
+    let tempInput = createTempInput(parentFolder);
+    selectedFolder.showFiles = true;
+    explorer.innerHTML = "";
+    renderExplorer(explorer, mainFolder);
+
+    tempInput.focus();
+    let existanceTempInput = true;
+    tempInput.addEventListener("keydown", (event)=>{
+        if(event.key == "Enter"){
+            
+            if(tempInput.value !== ""){
+                let fail = validName(tempInput.value, mainFolder);
+                if(fail){
+                    let fileContent = {
+                    name: tempInput.value,
+                    type: "file" ,
+                    open: true,
+                    active: true,
+                    content: []
+                    };
+                    parentFolder.push(fileContent);
+                }  
+            }
+            for(let i = 0; i < parentFolder.length; i++){
+                if(parentFolder[i] instanceof HTMLInputElement){
+                    parentFolder.splice(i,1);
+                    break;
+                }
+            }
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+            existanceTempInput = false;
+        }
+    });
+    tempInput.addEventListener("blur", ()=>{
+        if(existanceTempInput){
+            for(let i = 0; i < parentFolder.length; i++){
+                    if(parentFolder[i] instanceof HTMLInputElement){
+                        parentFolder.splice(i,1);
+                        break;
+                    }
+            }
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+        }
+    });
+}
+
+function createFolderFunction(){
+
+    let parentFolder = findSelectedParents_Child(mainFolder) || mainFolder;
+    let selectedFolder = findSelected(mainFolder) || mainFolder;
+    console.log("parent Folder:", selectedFolder);
+    console.log("Child:", parentFolder);
+    
+    let tempInput = createTempInput(parentFolder);
+    selectedFolder.showFiles = true;
+    explorer.innerHTML = "";
+    renderExplorer(explorer, mainFolder);
+
+    tempInput.focus();
+    let existanceTempInput = true;
+
+    tempInput.addEventListener("keydown", (event)=>{
+        if(event.key == "Enter"){
+            if(tempInput.value !== ""){
+                let fail = validName(tempInput.value, mainFolder);
+                if(fail){
+                    let folderContent = {
+                        name: tempInput.value, 
+                        type: "folder",
+                        showFiles: true,
+                        selected: false,
+                        children: []
+                    };
+                    parentFolder.push(folderContent);
+                }
+            }
+            for(let i = 0; i < parentFolder.length; i++){
+                if(parentFolder[i] instanceof HTMLInputElement){
+                    parentFolder.splice(i,1);
+                    break;
+                }
+            } 
+            
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+            existanceTempInput = false;            
+        }
+    });
+    tempInput.addEventListener("blur", ()=>{
+        if(existanceTempInput){
+            for(let i = 0; i < parentFolder.length; i++){
+                    if(parentFolder[i] instanceof HTMLInputElement){
+                        parentFolder.splice(i,1);
+                        break;
+                    }
+            }
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+        }
+    });
+}
+
+function createTempInput(parentFolder){
+    let tempInput = document.createElement("input");
+    tempInput.type = "text";
+    tempInput.placeholder = "Enter File/Folder Name."
+    tempInput.classList.add("tempInput");
+    parentFolder.push(tempInput);   
+    return tempInput;
+}
+
+function findSelectedParents_Child(folder){
+    for(let i = 0; i < folder.length; i++){
+        if(folder[i].selected){
+            return folder[i].children;
+        }else if(folder[i].type === "folder"){
+            const result = findSelectedParents_Child(folder[i].children);
+            if(result)
+                return result;
+        }
+    }
+    return ;
+}
+
+function findSelected(folder){
+    for(let i = 0; i < folder.length; i++){
+        if(folder[i].selected){
+            return folder[i];
+        }else if(folder[i].type === "folder"){
+            const result = findSelected(folder[i].children);
+            if(result)
+                return result;
+        }
+    }
+    return ;
+}
+
+function validName(str, searchFolder){
+    for(let i = 0 ; i < searchFolder.length; i++){
+        if(searchFolder[i].name === str){
+            alert("Dublicate names are not allowed.")
+            return false;
+        }
+        if(searchFolder[i].children){
+            if(validName(str, searchFolder[i].children) === false){
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+function renderExplorer(parent, arr){
+    
+    for(let i = 0; i < arr.length; i++){        
+        if(arr[i].type === "folder"){
+    
+            let folderContainer = document.createElement("div");
+            folderContainer.classList.add("folderContainer");
+
+            let folderHead = document.createElement("div");
+            folderHead.classList.add("folderHead");
+
+            let btn = document.createElement("button");
+            btn.innerHTML = "🢒";
+            let folderName = document.createElement("h5");
+            folderName.textContent = arr[i].name;
+
+            folderHead.appendChild(btn);
+            folderHead.appendChild(folderName);
+
+            folderContainer.appendChild(folderHead);
+
+            let folderChildren = document.createElement("div");
+            folderChildren.classList.add("folderChildren");
+
+            renderExplorer(folderChildren, arr[i].children);
+            folderContainer.appendChild(folderChildren);
+
+            if(!arr[i].children.length){
+                arr[i].showFiles = false;
+            }
+
+            if(!arr[i].showFiles){
+                folderChildren.style.display = "none";
+            }else{
+                btn.innerHTML = "🢓";
+            }
+            parent.appendChild(folderContainer);
+            folderHead.addEventListener("click",()=>{
+                select(mainFolder, arr[i].name);
+                explorer.innerHTML = "";
+                renderExplorer(explorer, mainFolder);
+            });
+
+            if(arr[i].selected){
+                folderHead.classList.add("selectedFolder");
+            }
+
+            btn.addEventListener("click", (e)=>{
+                    e.stopPropagation();
+                    toggleFolder(arr, i);
+                });
+
+        }else if(arr[i] instanceof HTMLInputElement){
+            parent.appendChild(arr[i]);
+        }else{
+            let fileName = document.createElement("h5");
+            fileName.textContent = arr[i].name;
+            parent.appendChild(fileName);
+        }
+    }
+    return;
+}
+function toggleFolder(arr, i){
+    arr[i].showFiles = !arr[i].showFiles;
+    explorer.innerHTML = "";
+    renderExplorer(explorer, mainFolder);
+}
+
+function select(searchFolder, str){
+    let i = 0;
+    while(i < searchFolder.length){
+        if(searchFolder[i].name === str){
+            if(searchFolder[i].selected === true){
+                searchFolder[i].selected = false;
+            }else{
+                searchFolder[i].selected = true;
+            }
+        }else{
+            searchFolder[i].selected = false;
+        }
+
+        if(searchFolder[i].children){
+            select(searchFolder[i].children ,str);
+        }
+        i++;
+    }
+    return;
+}
