@@ -62,8 +62,6 @@ function createFolderFunction(){
 
     let parentFolder = findSelectedParents_Child(mainFolder) || mainFolder;
     let selectedFolder = findSelected(mainFolder) || mainFolder;
-    console.log("parent Folder:", selectedFolder);
-    console.log("Child:", parentFolder);
     
     let tempInput = createTempInput(parentFolder);
     selectedFolder.showFiles = true;
@@ -182,7 +180,6 @@ function renderExplorer(parent, arr){
 
             folderHead.appendChild(btn);
             folderHead.appendChild(folderName);
-
             folderContainer.appendChild(folderHead);
 
             let folderChildren = document.createElement("div");
@@ -201,10 +198,26 @@ function renderExplorer(parent, arr){
                 btn.innerHTML = "🢓";
             }
             parent.appendChild(folderContainer);
+            
+            let clickTimer = null;
             folderHead.addEventListener("click",()=>{
-                select(mainFolder, arr[i].name);
-                explorer.innerHTML = "";
-                renderExplorer(explorer, mainFolder);
+                
+                if(clickTimer) clearTimeout(clickTimer);
+
+                clickTimer = setTimeout(()=>{
+                    select(mainFolder, arr[i].name);
+                    explorer.innerHTML = "";
+                    renderExplorer(explorer, mainFolder);
+                    clickTimer = null;
+                }, 500);
+            });
+
+            folderHead.addEventListener("dblclick",()=>{
+                if(clickTimer){
+                    clearTimeout(clickTimer);
+                    clickTimer = null;
+                }
+                renameFolder(arr, folderHead, i);
             });
 
             if(arr[i].selected){
@@ -219,13 +232,18 @@ function renderExplorer(parent, arr){
         }else if(arr[i] instanceof HTMLInputElement){
             parent.appendChild(arr[i]);
         }else{
+            let fileDiv = document.createElement("div");
             let fileName = document.createElement("h5");
             fileName.textContent = arr[i].name;
-            parent.appendChild(fileName);
+            fileDiv.appendChild(fileName);
+            parent.appendChild(fileDiv);
+
+            fileName.addEventListener("dblclick", ()=>{renameFile(arr, fileDiv, i)})
         }
     }
     return;
 }
+
 function toggleFolder(arr, i){
     arr[i].showFiles = !arr[i].showFiles;
     explorer.innerHTML = "";
@@ -251,4 +269,60 @@ function select(searchFolder, str){
         i++;
     }
     return;
+}
+
+function renameFolder(searchFolder, folderHead, i){
+        
+    let tempInput = document.createElement("input");
+    tempInput.type = "text";
+    tempInput.placeholder = "Enter File/Folder Name."
+    tempInput.classList.add("tempInput");
+    
+    folderHead.innerHTML = "";
+    folderHead.appendChild(tempInput);
+    tempInput.focus();
+
+    tempInput.addEventListener("keydown", (event)=>{
+        if(event.key === "Enter"){
+            if(validName(tempInput.value, mainFolder)){
+                searchFolder[i].name = tempInput.value;
+            }
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+        }
+    });
+
+    tempInput.addEventListener("blur", ()=>{  
+        explorer.innerHTML = "";
+        renderExplorer(explorer, mainFolder);
+    });
+
+}
+
+function renameFile(searchFolder, fileDiv, i){
+    
+    let tempInput = document.createElement("input");
+    tempInput.type = "text";
+    tempInput.placeholder = "Enter File/Folder Name."
+    tempInput.classList.add("tempInput");
+
+    fileDiv.innerHTML = "";
+    fileDiv.appendChild(tempInput);
+    tempInput.focus();
+
+    tempInput.addEventListener("keydown", (event)=>{
+        if(event.key === "Enter"){
+            if(validName(tempInput.value, mainFolder)){
+                searchFolder[i].name = tempInput.value;
+            }
+            explorer.innerHTML = "";
+            renderExplorer(explorer, mainFolder);
+        }
+    });
+
+    tempInput.addEventListener("blur", ()=>{  
+        explorer.innerHTML = "";
+        renderExplorer(explorer, mainFolder);
+    });
+
 }
