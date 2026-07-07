@@ -91,6 +91,7 @@ main{
     gap: 10px;
     align-items: center;
     /* transition: 0.2s; */
+    opacity: 0.5;
 }
 .createdTab span{
     color: #D4D4D4;
@@ -121,11 +122,10 @@ main{
 
 .codeEditor{
     display: flex;
-    justify-content: center;
-    align-items: center;
     flex: 1;
     border: 1px solid black;
     background-color: #333333;
+    position: relative;
 }
 .folderHead{
     display: flex;
@@ -170,4 +170,50 @@ main{
     font-weight:lighter;
     border-left: 1px solid rgba(156, 163, 175, 0.4);
     color: #D4D4D4;
+}
+
+.saveBtn{
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 4px 8px;
+    background-color: #1E1E1E;
+    border: 1px solid;
+    border-radius: 5px;
+    color: #9CA3AF;
+}
+
+.saveBtn:hover{
+    background-color: #60A5FA;
+    color: #D4D4D4;
+    z-index: 10;
+}
+
+.fileContainer{
+    flex: 1;
+    display: flex;
+}
+.fileContent{
+    margin: 5px;
+    flex: 1;
+    background-color: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: #D1D5DB;
+}
+
+.activeFile{
+    opacity: 1;
+}
+
+.alertDiv{
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    padding: 10px 15px;
+    border: 1px solid black;
+    border-radius: 5px;
+    background-color: #1E1E1E;
+    color:#D4D4D4;
 }

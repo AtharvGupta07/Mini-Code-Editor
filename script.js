@@ -2,6 +2,8 @@ const explorer = document.querySelector(".explorer");
 const createFile = document.querySelector(".CreateFile");
 const createFolder = document.querySelector(".CreateFolder"); 
 const tabSection = document.querySelector(".tabSection");
+const codeEditor = document.querySelector(".codeEditor");
+// const saveBtn = document.querySelector(".saveBtn");
 
 const mainFolder = [];
 const openTabs = [];
@@ -253,9 +255,17 @@ function renderExplorer(parent, arr){
                 clickTimer = setTimeout(()=>{
                     arr[i].open = true;
                     if(!doesExist(arr[i])) openTabs.push(arr[i]);
-                    //yaha b active krna h
+                    
+                    setActive(mainFolder, arr[i]);
+                    
+                    codeEditor.innerHTML = "";
+                    displayContent(arr[i]);
+
                     tabSection.innerHTML = "";
                     renderTabs(openTabs);
+                    
+                    console.log(mainFolder);
+                    
                 },200);
             });
             
@@ -370,13 +380,34 @@ function renderTabs(openTabs){
 
         tabSection.appendChild(tabContainer);
 
-        btn.addEventListener("click", ()=>{
+        if(openTabs[i].active){
+            tabContainer.classList.add("activeFile");
+            console.log(tabName);
+        }
+
+        btn.addEventListener("click", (e)=>{
+            e.stopPropagation();
            openTabs[i].open = false;
-           openTabs.splice(i,1);
+           if(openTabs[i].active){
+            openTabs[i].active = false;
+            codeEditor.innerHTML = "";
+           }
+            openTabs.splice(i,1);
            console.log(mainFolder);
+           
            tabSection.innerHTML = "";
            return renderTabs(openTabs);
-        })
+        });
+
+        tabContainer.addEventListener("click", ()=>{
+            setActive(mainFolder, openTabs[i]);
+
+            codeEditor.innerHTML = "";
+            displayContent(openTabs[i]);
+
+            tabSection.innerHTML = "";
+            renderTabs(openTabs);
+        });
     }
 }
 
@@ -396,3 +427,46 @@ function doesExist(fileObj) {
     }
     return false;
 }
+
+function setActive(searchFolder, currObj){
+    for(let i = 0; i < searchFolder.length; i++){
+        if(searchFolder[i].type === "file"){
+            if(searchFolder[i] === currObj)
+                currObj.active = true;
+            else
+                searchFolder[i].active = false;
+        }else if(searchFolder[i].type === "folder"){
+            setActive(searchFolder[i].children, currObj);
+        }
+    }
+}
+
+function displayContent(currObj){
+    let fileContainer = document.createElement("div");
+    fileContainer.classList.add("fileContainer");
+
+    let textArea = document.createElement("textarea");
+    textArea.placeholder = "Content will be visible here.";
+    textArea.classList.add("fileContent");
+    textArea.value = currObj.content;
+
+    let saveBtn = document.createElement("button");
+    saveBtn.textContent = "Save";
+    saveBtn.classList.add("saveBtn");
+
+    fileContainer.appendChild(textArea);
+    fileContainer.appendChild(saveBtn);
+    codeEditor.appendChild(fileContainer);
+
+    saveBtn.addEventListener("click", ()=>{ 
+        currObj.content = textArea.value;
+        let alertDiv = document.createElement("div");
+        alertDiv.classList.add("alertDiv");
+        alertDiv.textContent = "File Content saved";
+        codeEditor.appendChild(alertDiv);
+        setTimeout(()=>{
+            alertDiv.remove();
+        },1000);
+    });
+}
+
