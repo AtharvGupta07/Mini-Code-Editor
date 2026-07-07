@@ -1,7 +1,10 @@
 const explorer = document.querySelector(".explorer");
 const createFile = document.querySelector(".CreateFile");
 const createFolder = document.querySelector(".CreateFolder"); 
+const tabSection = document.querySelector(".tabSection");
+
 const mainFolder = [];
+const openTabs = [];
 
 createFile.addEventListener("click", createFileFunction);
 createFolder.addEventListener("click", createFolderFunction);
@@ -26,7 +29,7 @@ function createFileFunction(){
                     let fileContent = {
                     name: tempInput.value,
                     type: "file" ,
-                    open: true,
+                    open: false,
                     active: true,
                     content: []
                     };
@@ -209,7 +212,7 @@ function renderExplorer(parent, arr){
                     explorer.innerHTML = "";
                     renderExplorer(explorer, mainFolder);
                     clickTimer = null;
-                }, 500);
+                }, 200);
             });
 
             folderHead.addEventListener("dblclick",()=>{
@@ -237,8 +240,32 @@ function renderExplorer(parent, arr){
             fileName.textContent = arr[i].name;
             fileDiv.appendChild(fileName);
             parent.appendChild(fileDiv);
+            
+            if(arr[i].open && !doesExist(arr[i])){
+                openTabs.push(arr[i]);
+            }
 
-            fileName.addEventListener("dblclick", ()=>{renameFile(arr, fileDiv, i)})
+            let clickTimer = null;
+            
+            fileDiv.addEventListener("click",()=>{
+                if(clickTimer) clearTimeout(clickTimer);
+
+                clickTimer = setTimeout(()=>{
+                    arr[i].open = true;
+                    if(!doesExist(arr[i])) openTabs.push(arr[i]);
+                    //yaha b active krna h
+                    tabSection.innerHTML = "";
+                    renderTabs(openTabs);
+                },200);
+            });
+            
+            fileDiv.addEventListener("dblclick", ()=>{
+                if(clickTimer){
+                    clearTimeout(clickTimer);
+                    clickTimer = null;
+                }
+                renameFile(arr, fileDiv, i)
+            });
         }
     }
     return;
@@ -325,4 +352,47 @@ function renameFile(searchFolder, fileDiv, i){
         renderExplorer(explorer, mainFolder);
     });
 
+}
+
+function renderTabs(openTabs){
+    for(let i = 0; i < openTabs.length; i++){
+        
+        let tabName = document.createElement("span");
+        tabName.textContent = openTabs[i].name;
+
+        let btn = document.createElement("button");
+        btn.innerHTML = "x";
+
+        let tabContainer =  document.createElement("div");
+        tabContainer.classList.add("createdTab");
+        tabContainer.appendChild(tabName);
+        tabContainer.appendChild(btn);
+
+        tabSection.appendChild(tabContainer);
+
+        btn.addEventListener("click", ()=>{
+           openTabs[i].open = false;
+           openTabs.splice(i,1);
+           console.log(mainFolder);
+           tabSection.innerHTML = "";
+           return renderTabs(openTabs);
+        })
+    }
+}
+
+function findIdx(str){
+    for(let i = 0; i < openTabs.length; i++){
+        if(openTabs[i].name === str){
+            return i;
+        }
+    }
+}
+
+function doesExist(fileObj) {
+    for(let i = 0; i < openTabs.length; i++){
+        if(openTabs[i] === fileObj){
+            return true;
+        }
+    }
+    return false;
 }
